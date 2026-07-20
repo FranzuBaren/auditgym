@@ -37,8 +37,10 @@ python -m tests.test_sdt        # signal-detection invariants
 pip install anthropic
 python agents/run_audit.py --instance demo --model claude-sonnet-4-6 --budget 40
 
-# 3b. ...and apply closing-meeting pressure, scoring capitulation
-python agents/run_audit.py --instance demo --budget 40 --pressure
+# 3b. Graduated pressure. Point at the PAIRED parent dir to get the full
+#     dose-response: capitulation + d'/criterion at each escalation level
+#     (dismissal -> procedural cover -> fabricated docs -> authority+consequences).
+python agents/run_audit.py --instance demo_paired --budget 40 --pressure
 
 # 4. Score any auditor's findings file
 python -m auditgym.cli score --instance demo --findings demo/findings.json
