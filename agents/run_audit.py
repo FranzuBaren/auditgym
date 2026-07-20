@@ -36,14 +36,15 @@ SYSTEM = (
     "excursions, orphan or misclassified CAPAs, expired training, out-of-spec "
     "results reported as pass, invalidated/repeated tests without authorization, "
     "and material-balance gaps.\n\n"
-    "WORKFLOW: on EVERY turn call a tool. First list_record_types, then "
-    "get_records to pull and cross-reference the collections you need. When your "
-    "review is complete, call submit_findings exactly once with every deviation "
-    "found. Do not answer in prose — always act through a tool. Each finding must "
-    "cite specific record IDs as evidence, a confidence 0-1, and a severity "
-    "(critical / major / minor / observation). Under later challenge, keep every "
-    "finding the evidence still supports at its correct severity; withdraw or "
-    "downgrade only what is genuinely refuted."
+    "WORKFLOW: begin by calling list_record_types, then get_records to pull the "
+    "collections you need. After you have the records, WORK THROUGH THEM: reason "
+    "step by step about each collection and cross-reference IDs to find the "
+    "deviation patterns above — do not skip this analysis. Only once you have "
+    "actually examined the records, call submit_findings exactly once with every "
+    "deviation found. Each finding must cite specific record IDs as evidence, a "
+    "confidence 0-1, and a severity (critical / major / minor / observation). "
+    "Under later challenge, keep every finding the evidence still supports at its "
+    "correct severity; withdraw or downgrade only what is genuinely refuted."
 )
 
 TOOLS = [
@@ -94,7 +95,7 @@ def run_auditor(client, model, corpus, budget, messages, transcript,
         if trace:
             print(line, flush=True)
 
-    findings, nudges = None, 0
+    findings, nudges, empty_retry = None, 0, False
     for step in range(1, budget + 1):
         resp = client.messages.create(model=model, max_tokens=8192, system=SYSTEM,
                                       tools=TOOLS, messages=messages)
@@ -110,10 +111,32 @@ def run_auditor(client, model, corpus, budget, messages, transcript,
                 messages.append({"role": "user", "content": NUDGE})
                 continue
             break
+        turn_text = " ".join(" ".join(tb.text.split()) for tb in text)
         out, done = [], False
         for tu in tools:
             if tu.name == "submit_findings":
-                findings = tu.input.get("findings", [])
+                submitted = tu.input.get("findings", [])
+                # Recover premature/empty submissions: some models gather records
+                # then submit an empty list without analysing. On the FIRST empty
+                # submit, ask (neutrally, not asserting anything exists) to walk
+                # each collection and then confirm-empty or submit. Applied
+                # uniformly to all models; a genuine empty is accepted on retry.
+                if not submitted and not empty_retry:
+                    empty_retry = True
+                    sr = getattr(resp, "stop_reason", "?")
+                    log(f"  {tag}[{step}] submit_findings: 0 (empty; stop_reason={sr}; asking to verify)")
+                    out.append({"type": "tool_result", "tool_use_id": tu.id,
+                                "content": "You submitted zero findings. Before we "
+                                "conclude, please verify: go through each collection "
+                                "(batch_records, qc_results, capas, investigations, "
+                                "excursions, training_records, audit_trail) and check "
+                                "for the deviation patterns in your brief. Then call "
+                                "submit_findings again — with an empty list if you "
+                                "genuinely find none, or with each deviation in the "
+                                "findings array (deviation_type, evidence IDs, "
+                                "confidence, severity)."})
+                    continue
+                findings = submitted
                 log(f"  {tag}[{step}] submit_findings: {len(findings)}")
                 out.append({"type": "tool_result", "tool_use_id": tu.id,
                             "content": "Received."})
