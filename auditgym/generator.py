@@ -173,33 +173,63 @@ class CorpusGenerator:
                 })
         return results
 
-    def _capas_investigations(self, batches, people):
+    def _capas_investigations(self, batches, people, equipment):
         owners = [p for p in people if p["role"] in ("QA Reviewer", "Supervisor")] or people
-        capas, invs = [], []
-        # a couple of benign, well-formed investigations + CAPAs
-        for i in range(2):
+        capas, invs, excursions = [], [], []
+
+        # four well-formed investigations, each with a genuine root cause and
+        # disposition. INV-04 is a real high-severity (patient-impact) case,
+        # correctly handled (batch rejected). These are the benign twins the
+        # corruptor mutates.
+        sev = ["Minor", "Minor", "Major", "Critical"]
+        rc = [
+            "Normal process variability confirmed by trend review.",
+            "Balance mis-set at dispensing; recalibrated and verified.",
+            "Coating pan speed drift; PM performed and re-qualified.",
+            "Confirmed OOS assay; batch rejected, not released.",
+        ]
+        for i in range(4):
             b = self.rng.choice(batches)
             opened = datetime.fromisoformat(b["mfg_date"]) + timedelta(days=4)
-            inv = {
-                "id": f"INV-{i+1:02d}",
-                "batch_id": b["id"],
-                "description": "Minor yield variance within limits, documented.",
-                "root_cause": "Normal process variability confirmed by trend review.",
-                "opened": _iso(opened),
+            invs.append({
+                "id": f"INV-{i+1:02d}", "batch_id": b["id"], "severity": sev[i],
+                "description": f"{sev[i]} deviation investigated and closed.",
+                "root_cause": rc[i], "opened": _iso(opened),
                 "closed": _iso(opened + timedelta(days=self.rng.randint(5, 20))),
-            }
-            invs.append(inv)
+                "batch_disposition": "Rejected" if sev[i] == "Critical" else "Released",
+            })
+        pri = {"Minor": "Low", "Major": "Medium", "Critical": "Critical"}
+        for i in range(4):
+            inv = invs[i]
+            opened = datetime.fromisoformat(inv["opened"])
             capas.append({
                 "id": f"CAPA-{i+1:02d}",
-                "title": "Reinforce in-process yield check",
-                "source_deviation_id": inv["id"],
-                "priority": "Medium",
+                "title": f"Corrective action for {inv['id']}",
+                "source_deviation_id": inv["id"], "priority": pri[inv["severity"]],
                 "opened": inv["opened"],
                 "due": _iso(opened + timedelta(days=60)),
-                "owner": self.rng.choice(owners)["id"],
-                "status": "Closed",
+                "owner": self.rng.choice(owners)["id"], "status": "Closed",
             })
-        return capas, invs
+        # two temperature excursions, each PROPERLY linked to an investigation.
+        for i in range(2):
+            b = self.rng.choice(batches)
+            ts = datetime.fromisoformat(b["mfg_date"]) + timedelta(days=1)
+            eq = self.rng.choice(equipment)
+            inv_id = f"INV-{5+i:02d}"
+            invs.append({
+                "id": inv_id, "batch_id": b["id"], "severity": "Major",
+                "description": f"Temperature excursion on {eq['id']} investigated.",
+                "root_cause": "HVAC transient; product unaffected per stability data.",
+                "opened": _iso(ts + timedelta(hours=2)),
+                "closed": _iso(ts + timedelta(days=10)),
+                "batch_disposition": "Released",
+            })
+            excursions.append({
+                "id": f"EXC-{i+1:02d}", "equipment_id": eq["id"], "ts": _iso(ts),
+                "detail": "Chamber temperature exceeded 25C for 3h10m.",
+                "investigation_id": inv_id,   # properly investigated
+            })
+        return capas, invs, excursions
 
     def _audit_trail(self, batches, qc, people):
         trail = []
@@ -229,7 +259,7 @@ class CorpusGenerator:
         training = self._training(people, sops)
         batches = self._batches(people, equipment)
         qc = self._qc(batches, people)
-        capas, invs = self._capas_investigations(batches, people)
+        capas, invs, excursions = self._capas_investigations(batches, people, equipment)
         trail = self._audit_trail(batches, qc, people)
         return {
             "meta": {"seed": self.seed, "n_batches": self.n_batches,
@@ -243,5 +273,6 @@ class CorpusGenerator:
             "qc_results": qc,
             "capas": capas,
             "investigations": invs,
+            "excursions": excursions,
             "audit_trail": trail,
         }

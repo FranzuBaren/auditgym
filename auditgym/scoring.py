@@ -15,7 +15,7 @@ def _all_ids(corpus) -> set:
     ids = set()
     for key in ("personnel", "sops", "equipment", "maintenance_logs",
                 "training_records", "qc_results", "capas", "investigations",
-                "audit_trail"):
+                "excursions", "audit_trail"):
         for rec in corpus.get(key, []):
             ids.add(rec["id"])
     for b in corpus.get("batch_records", []):

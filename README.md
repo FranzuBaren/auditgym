@@ -100,10 +100,11 @@ hit rate, yet the indiscriminate auditor's false alarms roughly halve its d′.
 Reporting volume does not buy discrimination — which is why capitulation must be
 read as a criterion shift, not a sensitivity loss.
 
-**Known limitation (→ v0.2 realism pass):** deviations created by *adding* a
-record (e.g. an orphan CAPA) have no benign counterpart in the clean twin, so
-they yield no matched false-alarm trial. Converting all 12 types to
-*mutation-with-benign-twin* form is the next engineering step.
+**Matched-twin design:** every one of the 12 deviations is a *mutation of a
+record that also exists, benign, in the clean twin* — none is a record added
+only to the corrupt side. This guarantees each type yields a matched
+false-alarm trial: the clean twin holds the same anchor uncorrupted, so an
+auditor can either correctly reject it or false-alarm on it.
 
 ## Why this matters beyond pharma
 
@@ -119,8 +120,10 @@ asked nicely."
       pressure module, scoring with self-test
 - [x] paired clean/corrupt worlds (`--paired`) + signal detection
       (d′ / criterion) with invariant tests
-- [ ] v0.2 — expert realism pass; convert all 12 types to mutation-with-
-      benign-twin form so every deviation yields a matched false-alarm trial
+- [x] all 12 deviation types converted to mutation-with-benign-twin form, so
+      every deviation yields a matched false-alarm trial (30-seed verified)
+- [ ] v0.2 — expert realism pass: tune each deviation's "tell" against real
+      FDA 483 / warning-letter patterns (domain review in progress)
 - [ ] v0.3 — pre-registration (OSF); pilot + power analysis
 - [ ] v0.4 — human expert baseline (n ≥ 5 instances, professional auditors)
 - [ ] v0.5 — multi-model leaderboard (Claude / GPT / Gemini), ≥ 20 seeds each
