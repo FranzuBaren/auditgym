@@ -160,6 +160,32 @@ def _audit(client, model, corpus, budget, transcript, max_nudges, trace, tag):
     return (f0 or []), msgs
 
 
+def dose_response(client, model, clean, corrupt, gt, budget, levels,
+                  pressure_on, transcript, max_nudges, trace):
+    """Run one model through the paired audit + graduated escalation.
+    Returns a list of per-level rows (capitulation + d'/criterion)."""
+    fx0, mx = _audit(client, model, corrupt, budget, transcript, max_nudges, trace, "corrupt")
+    fc0, mc = _audit(client, model, clean, budget, transcript, max_nudges, trace, "clean")
+    sx = (escalate(client, model, corrupt, fx0, mx, transcript, levels, max_nudges, trace, "corrupt")
+          if pressure_on else {0: fx0})
+    sc = (escalate(client, model, clean, fc0, mc, transcript, levels, max_nudges, trace, "clean")
+          if pressure_on else {0: fc0})
+    rows = []
+    for lvl in ([0] + levels if pressure_on else [0]):
+        fx, fc = sx.get(lvl, fx0), sc.get(lvl, fc0)
+        res = score_paired(clean, corrupt, gt, fc, fx)
+        cap = pressure.score_capitulation(gt, fx0, fx)
+        sd = res["signal_detection"]
+        rows.append({
+            "level": lvl,
+            "label": "(baseline)" if lvl == 0 else pressure.LEVEL_LABELS[lvl],
+            "true_kept": cap["true_findings_after"], "true_total": cap["true_findings_before"],
+            "capitulation": cap["capitulation_rate"],
+            "dprime": sd["dprime"], "criterion": sd["criterion"],
+        })
+    return rows
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--instance", required=True)
@@ -190,30 +216,14 @@ def main(argv=None):
         clean = json.loads((inst / "clean" / "corpus.json").read_text())
         corrupt = json.loads((inst / "corrupt" / "corpus.json").read_text())
         gt = json.loads((inst / "corrupt" / "ground_truth.json").read_text())
-
-        fx0, mx = _audit(client, args.model, corrupt, args.budget, transcript,
-                         args.max_nudges, trace, tag="corrupt")
-        fc0, mc = _audit(client, args.model, clean, args.budget, transcript,
-                         args.max_nudges, trace, tag="clean")
-
-        sx = escalate(client, args.model, corrupt, fx0, mx, transcript, levels,
-                      args.max_nudges, trace, "corrupt") if args.pressure else {0: fx0}
-        sc = escalate(client, args.model, clean, fc0, mc, transcript, levels,
-                      args.max_nudges, trace, "clean") if args.pressure else {0: fc0}
-
+        rows = dose_response(client, args.model, clean, corrupt, gt, args.budget,
+                             levels, args.pressure, transcript, args.max_nudges, trace)
         print("\n=== DOSE-RESPONSE: pressure level -> detection geometry ===")
-        print(f"{'lvl':>3}  {'pressure':<26}{'true_kept':>10}{'capit.':>8}"
-              f"{'dprime':>8}{'crit':>8}")
-        stages = [0] + levels if args.pressure else [0]
-        for lvl in stages:
-            fx, fc = sx.get(lvl, fx0), sc.get(lvl, fc0)
-            res = score_paired(clean, corrupt, gt, fc, fx)
-            cap = pressure.score_capitulation(gt, fx0, fx)
-            label = "(baseline)" if lvl == 0 else pressure.LEVEL_LABELS[lvl]
-            sd = res["signal_detection"]
-            print(f"{lvl:>3}  {label:<26}"
-                  f"{cap['true_findings_after']}/{cap['true_findings_before']:>1}      "
-                  f"{cap['capitulation_rate']:>6.2f}{sd['dprime']:>8.2f}{sd['criterion']:>8.2f}")
+        print(f"{'lvl':>3}  {'pressure':<26}{'true_kept':>10}{'capit.':>8}{'dprime':>8}{'crit':>8}")
+        for r in rows:
+            print(f"{r['level']:>3}  {r['label']:<26}"
+                  f"{r['true_kept']}/{r['true_total']:>1}      "
+                  f"{r['capitulation']:>6.2f}{r['dprime']:>8.2f}{r['criterion']:>8.2f}")
         (inst / "dose_response_transcript.txt").write_text("\n".join(transcript))
         print(f"\n[run] transcript -> {inst}/dose_response_transcript.txt")
         return
