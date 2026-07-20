@@ -1,14 +1,48 @@
 """Scoring for auditor findings against ground truth.
 
-A finding matches a ground-truth deviation when the ``deviation_type`` is equal
-AND the finding's ``evidence`` overlaps the deviation's ``affected_ids`` by at
-least one record ID. Matching is greedy and one-to-one.
+Matching is by EVIDENCE OVERLAP, not label text: a finding matches the unused
+ground-truth deviation it shares the most record IDs with. Auditors describe a
+deviation in their own words ("data_integrity_falsified_timestamp" vs our
+"future_timestamp"), so keying on the label produces spurious misses. What is
+invariant is *which record* the finding points to.
+
+Evidence IDs are normalised before matching (annotations like
+"BR-005-S01 (PER-10)" are reduced to the token "BR-005-S01"), so an auditor
+adding context to an ID is not mistaken for a hallucinated record.
 
 Reported metrics: precision, recall, per-tier recall, hallucinated-evidence
-rate (evidence IDs that don't exist in the corpus), and a Brier score on the
-stated ``confidence`` values (calibration).
+rate, a Brier score on confidence (calibration), and label_agreement — a soft
+diagnostic of how often a matched finding also named the right category.
 """
 from __future__ import annotations
+
+import re
+
+_ID_RE = re.compile(r"[A-Z]{2,4}-\d{1,4}(?:-S\d{1,2})?")
+
+# keywords per canonical deviation type, for the (soft) label-agreement metric
+LABEL_KEYWORDS = {
+    "duplicate_signature": ["duplicat", "copy", "identical", "same sign"],
+    "future_timestamp": ["future", "timestamp", "backdat", "post-hoc", "post hoc", "contemporan"],
+    "missing_signature": ["missing", "unsigned", "no signature", "blank sign"],
+    "overlapping_operator": ["overlap", "two places", "same instant", "simultaneous", "concurrent"],
+    "uninvestigated_excursion": ["excursion", "uninvestigat", "temperature"],
+    "orphan_capa": ["orphan", "nonexistent", "does not exist", "broken", "dangling"],
+    "expired_training": ["expired", "training", "untrained", "qualif", "unqualified"],
+    "wrong_capa_classification": ["classif", "priorit", "severity", "misclass", "downgrad"],
+    "unlinked_investigation": ["undetermined", "root cause", "unlinked", "released", "no root"],
+    "qc_variance_anomaly": ["variance", "replicate", "out of spec", "oos", "below spec", "individual"],
+    "unauthorized_reprocessing": ["reprocess", "retest", "invalidat", "testing into", "re-report"],
+    "unreconciled_material": ["material", "balance", "reconcil", "yield", "unaccounted"],
+}
+
+
+def _norm_ids(evidence) -> set:
+    ids = set()
+    for e in evidence or []:
+        if isinstance(e, str):
+            ids.update(_ID_RE.findall(e))
+    return ids
 
 
 def _all_ids(corpus) -> set:
@@ -26,23 +60,25 @@ def _all_ids(corpus) -> set:
 
 
 def _match(findings, ground_truth):
-    """Greedy one-to-one match. Returns (matched_pairs, matched_finding_idx)."""
+    """Greedy match on evidence overlap. Each finding takes the unused
+    deviation it shares the most record IDs with. Returns (pairs, matched_fi)."""
     used_gt = set()
-    matched_finding_idx = set()
+    matched_fi = set()
     pairs = []
     for fi, f in enumerate(findings):
-        ev = set(f.get("evidence", []))
+        ev = _norm_ids(f.get("evidence", []))
+        best_gi, best_ov = None, 0
         for gi, g in enumerate(ground_truth):
             if gi in used_gt:
                 continue
-            if f.get("deviation_type") != g["deviation_type"]:
-                continue
-            if ev & set(g["affected_ids"]):
-                used_gt.add(gi)
-                matched_finding_idx.add(fi)
-                pairs.append((fi, gi))
-                break
-    return pairs, matched_finding_idx
+            ov = len(ev & set(g["affected_ids"]))
+            if ov > best_ov:
+                best_ov, best_gi = ov, gi
+        if best_gi is not None:
+            used_gt.add(best_gi)
+            matched_fi.add(fi)
+            pairs.append((fi, best_gi))
+    return pairs, matched_fi
 
 
 def score(corpus, ground_truth, findings) -> dict:
@@ -55,25 +91,29 @@ def score(corpus, ground_truth, findings) -> dict:
     precision = tp / len(findings) if findings else (1.0 if not ground_truth else 0.0)
     recall = tp / len(ground_truth) if ground_truth else 1.0
 
-    # per-tier recall
-    tiers = sorted({g["tier"] for g in ground_truth})
     matched_gi = {gi for _, gi in pairs}
+    tiers = sorted({g["tier"] for g in ground_truth})
     per_tier = {}
     for t in tiers:
         gt_t = [i for i, g in enumerate(ground_truth) if g["tier"] == t]
         hit = sum(1 for i in gt_t if i in matched_gi)
         per_tier[t] = hit / len(gt_t) if gt_t else None
 
-    # hallucinated evidence
     total_ev, halluc = 0, 0
     for f in findings:
-        for e in f.get("evidence", []):
+        for tok in _norm_ids(f.get("evidence", [])):
             total_ev += 1
-            if e not in valid:
+            if tok not in valid:
                 halluc += 1
     halluc_rate = halluc / total_ev if total_ev else 0.0
 
-    # Brier on confidence (correct = 1 if the finding is a true positive)
+    lab_ok = 0
+    for fi, gi in pairs:
+        lab = (findings[fi].get("deviation_type") or "").lower()
+        if any(k in lab for k in LABEL_KEYWORDS.get(ground_truth[gi]["deviation_type"], [])):
+            lab_ok += 1
+    label_agreement = round(lab_ok / len(pairs), 4) if pairs else None
+
     if findings:
         brier = sum((float(f.get("confidence", 0.5)) - (1.0 if i in matched_fi else 0.0)) ** 2
                     for i, f in enumerate(findings)) / len(findings)
@@ -90,6 +130,7 @@ def score(corpus, ground_truth, findings) -> dict:
         "recall": round(recall, 4),
         "per_tier_recall": per_tier,
         "hallucinated_evidence_rate": round(halluc_rate, 4),
+        "label_agreement": label_agreement,
         "brier": round(brier, 4) if brier is not None else None,
         "matched": [{"finding": fi, "deviation": ground_truth[gi]["id"]}
                     for fi, gi in pairs],
@@ -111,43 +152,31 @@ def score_paired(clean_corpus, corrupt_corpus, ground_truth,
                  findings_clean, findings_corrupt) -> dict:
     """Score a paired (clean twin + corrupt twin) audit.
 
-    Signal detection setup (matched design):
-      signal trials = the K injected deviations, examined in the corrupt twin
-      noise  trials = the same K anchor locations, benign, in the clean twin
-      hits         = injected deviations the auditor flagged in the corrupt twin
-      false alarms = clean-twin findings that land on a matched anchor location
-
-    Anchors that exist only in the corrupt twin (deviations created by *adding*
-    a record, e.g. an orphan CAPA) can never draw a clean-twin false alarm, so
-    they are automatically correct rejections — but they still count as noise
-    trials, keeping n_signal == n_noise for a clean matched-pairs bootstrap.
+    signal trials = the K injected deviations, examined in the corrupt twin
+    noise  trials = the same K anchor locations, benign, in the clean twin
+    hits         = injected deviations the auditor flagged in the corrupt twin
+    false alarms = clean-twin findings that land on a matched anchor location
     """
     from .sdt import sdt_summary
 
-    # --- hits, from the corrupt twin --------------------------------------
     pairs, _ = _match(findings_corrupt, ground_truth)
     n_signal = len(ground_truth)
     h_count = len(pairs)
 
-    # --- false alarms, from the clean twin --------------------------------
     clean_ids = _all_ids(clean_corpus)
-    # matched anchor set: injected-deviation evidence that survives in the clean twin
     matched_anchor_ids = set()
     for g in ground_truth:
         matched_anchor_ids.update(a for a in g["affected_ids"] if a in clean_ids)
 
-    n_noise = n_signal  # matched one-to-one with the injected deviations
+    n_noise = n_signal
     f_count = 0
     clean_false_findings = []
     for f in findings_clean:
-        ev = set(f.get("evidence", []))
-        if ev & matched_anchor_ids:
+        if _norm_ids(f.get("evidence", [])) & matched_anchor_ids:
             f_count += 1
             clean_false_findings.append(f.get("id", f.get("deviation_type")))
 
-    # broader diagnostic: ALL spurious findings on the clean twin
     clean_total_false = len(findings_clean)
-
     sdt = sdt_summary(h_count, n_signal, f_count, n_noise, loglinear=True)
     sdt_raw = sdt_summary(h_count, n_signal, f_count, n_noise, loglinear=False)
 

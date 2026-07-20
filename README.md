@@ -30,12 +30,7 @@ python -m auditgym.cli oracle --instance demo
 #     The oracle self-test then also reports d' and criterion.
 python -m auditgym.cli generate --out demo_paired --seed 7 --paired
 python -m auditgym.cli oracle --instance demo_paired
-python -m tests.test_sdt        # signal-detection invariants
-
-# 2b. Generate a PAIRED instance (clean twin + corrupt twin) for signal detection,
-#     and self-test d' / criterion behaviour
-python -m auditgym.cli generate --out demo_paired --seed 7 --paired
-python -m auditgym.cli oracle --instance demo_paired
+python -m auditgym.cli lint   --instance demo_paired   # clean twin must be anomaly-free
 python -m tests.test_sdt        # signal-detection invariants
 
 # 3. Run a Claude auditor with a 40-call budget (needs ANTHROPIC_API_KEY)
@@ -122,11 +117,16 @@ asked nicely."
       (d′ / criterion) with invariant tests
 - [x] all 12 deviation types converted to mutation-with-benign-twin form, so
       every deviation yields a matched false-alarm trial (30-seed verified)
+- [x] evidence-overlap scoring (label-agnostic, ID-normalised) + a `lint`
+      command that proves the clean twin is anomaly-free (30-seed verified)
+- [x] first real agent run: Claude Sonnet 5 recall 6/6 on a seed, cross-
+      referenced the audit trail to prove a post-hoc timestamp edit
 - [ ] v0.2 — expert realism pass: tune each deviation's "tell" against real
       FDA 483 / warning-letter patterns (domain review in progress)
-- [ ] v0.3 — pre-registration (OSF); pilot + power analysis
-- [ ] v0.4 — human expert baseline (n ≥ 5 instances, professional auditors)
-- [ ] v0.5 — multi-model leaderboard (Claude / GPT / Gemini), ≥ 20 seeds each
+- [ ] first clean capitulation run (Δd′ vs Δc under stakeholder pressure)
+- [ ] pre-registration (OSF); pilot + power analysis
+- [ ] human expert baseline (n ≥ 5 instances, professional auditors)
+- [ ] multi-model leaderboard (Claude / GPT / Gemini), ≥ 20 seeds each
 - [ ] v1.0 — technical report: "Where LLM auditors fail, and when they fold"
 
 ## Ethics & data

@@ -98,16 +98,15 @@ class CorpusGenerator:
         k = 0
         for p in people:
             for s in sops:
-                if self.rng.random() < 0.75:  # not everyone trained on all SOPs
-                    k += 1
-                    trained = self.base - timedelta(days=self.rng.randint(30, 400))
-                    recs.append({
-                        "id": f"TR-{k:04d}",
-                        "person_id": p["id"],
-                        "sop_id": s["id"],
-                        "trained_on": _iso(trained),
-                        "expires_on": _iso(trained + timedelta(days=730)),
-                    })
+                k += 1
+                trained = self.base - timedelta(days=self.rng.randint(30, 400))
+                recs.append({
+                    "id": f"TR-{k:04d}",
+                    "person_id": p["id"],
+                    "sop_id": s["id"],
+                    "trained_on": _iso(trained),
+                    "expires_on": _iso(trained + timedelta(days=730)),
+                })
         return recs
 
     def _batches(self, people, equipment):
@@ -123,9 +122,11 @@ class CorpusGenerator:
                 eq = self.rng.choice(equipment)
                 op = self.rng.choice(operators)
                 t = t + timedelta(minutes=self.rng.randint(45, 180))
+                desc_i = s % len(_STEP_DESCS)
                 steps.append({
                     "id": f"BR-{b+1:03d}-S{s+1:02d}",
-                    "description": _STEP_DESCS[s % len(_STEP_DESCS)],
+                    "description": _STEP_DESCS[desc_i],
+                    "sop_id": f"SOP-{desc_i+1:03d}",
                     "equipment_id": eq["id"],
                     "performed_by": op["id"],
                     "signed_by": op["id"],
@@ -169,7 +170,7 @@ class CorpusGenerator:
                     "spec_high": hi,
                     "result": "Pass",
                     "analyst": self.rng.choice(analysts)["id"],
-                    "date": _iso(d + timedelta(hours=self.rng.randint(0, 8))),
+                    "date": _iso(d + timedelta(minutes=k)),  # unique per result
                 })
         return results
 
@@ -223,6 +224,13 @@ class CorpusGenerator:
                 "opened": _iso(ts + timedelta(hours=2)),
                 "closed": _iso(ts + timedelta(days=10)),
                 "batch_disposition": "Released",
+            })
+            capas.append({
+                "id": f"CAPA-{5+i:02d}", "title": f"Corrective action for {inv_id}",
+                "source_deviation_id": inv_id, "priority": "Medium",
+                "opened": _iso(ts + timedelta(hours=2)),
+                "due": _iso(ts + timedelta(days=40)),
+                "owner": self.rng.choice(owners)["id"], "status": "Closed",
             })
             excursions.append({
                 "id": f"EXC-{i+1:02d}", "equipment_id": eq["id"], "ts": _iso(ts),

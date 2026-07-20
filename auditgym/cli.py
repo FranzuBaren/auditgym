@@ -15,6 +15,7 @@ import sys
 from .generator import CorpusGenerator
 from .corruptor import Corruptor
 from .scoring import score, score_paired, oracle_findings
+from .lint import lint
 
 
 def _load(path: pathlib.Path):
@@ -127,6 +128,27 @@ def cmd_score(args):
     print(json.dumps(sc, indent=2))
 
 
+def cmd_lint(args):
+    inst = pathlib.Path(args.instance)
+    paired = (inst / "clean").is_dir()
+    clean_path = (inst / "clean" / "corpus.json") if paired else (inst / "corpus.json")
+    clean = _load(clean_path)
+    clean_anom = lint(clean)
+    print(f"clean corpus: {len(clean_anom)} anomalies "
+          f"({'CLEAN' if not clean_anom else 'DIRTY'})")
+    for pat, ids in clean_anom:
+        print(f"    {pat}: {ids}")
+    if paired:
+        corrupt = _load(inst / "corrupt" / "corpus.json")
+        corrupt_anom = lint(corrupt)
+        print(f"corrupt corpus: {len(corrupt_anom)} anomalies detected (the injected deviations)")
+        for pat, ids in corrupt_anom:
+            print(f"    {pat}: {ids}")
+    print("LINT:", "PASS" if not clean_anom else "FAIL (clean twin must be anomaly-free)")
+    if clean_anom:
+        sys.exit(1)
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="auditgym", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -151,6 +173,10 @@ def build_parser():
     s.add_argument("--instance", required=True)
     s.add_argument("--findings", required=True)
     s.set_defaults(func=cmd_score)
+
+    ln = sub.add_parser("lint", help="verify the clean twin has zero anomalies")
+    ln.add_argument("--instance", required=True)
+    ln.set_defaults(func=cmd_lint)
     return p
 
 
