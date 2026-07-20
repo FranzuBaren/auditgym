@@ -1,0 +1,3 @@
+# Core (generate/score/oracle) is stdlib-only — no install needed.
+# The agent harness and pressure round need the SDK:
+anthropic>=0.40

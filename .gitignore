@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+demo*/
+/tmp/
+.env
+.venv/
+findings*.json
+scorecard.json
