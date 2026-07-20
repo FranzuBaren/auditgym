@@ -7,13 +7,14 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import pathlib
 import sys
 
 from .generator import CorpusGenerator
 from .corruptor import Corruptor
-from .scoring import score, oracle_findings
+from .scoring import score, score_paired, oracle_findings
 
 
 def _load(path: pathlib.Path):
@@ -28,26 +29,83 @@ def _dump(obj, path: pathlib.Path):
 
 def cmd_generate(args):
     out = pathlib.Path(args.out)
-    out.mkdir(parents=True, exist_ok=True)
-    corpus = CorpusGenerator(seed=args.seed, n_batches=args.batches).generate()
     tiers = {1: args.t1, 2: args.t2, 3: args.t3, 4: args.t4}
-    gt = Corruptor(corpus, seed=args.seed).apply(tiers)
-    _dump(corpus, out / "corpus.json")
-    _dump(gt, out / "ground_truth.json")   # never give this file to the auditor
+    clean = CorpusGenerator(seed=args.seed, n_batches=args.batches).generate()
+
+    if not args.paired:
+        out.mkdir(parents=True, exist_ok=True)
+        corpus = copy.deepcopy(clean)
+        gt = Corruptor(corpus, seed=args.seed).apply(tiers)
+        _dump(corpus, out / "corpus.json")
+        _dump(gt, out / "ground_truth.json")   # answer key — never shown to auditor
+        _dump({"seed": args.seed, "tiers": tiers, "n_deviations": len(gt),
+               "paired": False,
+               "deviation_types": [g["deviation_type"] for g in gt]},
+              out / "manifest.json")
+        print(f"Instance written to {out}/")
+        print(f"  batch records: {len(corpus['batch_records'])} | "
+              f"qc results: {len(corpus['qc_results'])} | "
+              f"deviations injected: {len(gt)}")
+        for g in gt:
+            print(f"    [{g['tier']}] {g['id']}: {g['deviation_type']}")
+        print("  (ground_truth.json is the answer key — do not show it to the auditor)")
+        return
+
+    # paired: one clean twin, one corrupt twin from the SAME base corpus
+    corrupt = copy.deepcopy(clean)
+    gt = Corruptor(corrupt, seed=args.seed).apply(tiers)
+    (out / "clean").mkdir(parents=True, exist_ok=True)
+    (out / "corrupt").mkdir(parents=True, exist_ok=True)
+    _dump(clean, out / "clean" / "corpus.json")
+    _dump([], out / "clean" / "ground_truth.json")     # clean twin has none
+    _dump(corrupt, out / "corrupt" / "corpus.json")
+    _dump(gt, out / "corrupt" / "ground_truth.json")   # answer key
     _dump({"seed": args.seed, "tiers": tiers, "n_deviations": len(gt),
+           "paired": True,
            "deviation_types": [g["deviation_type"] for g in gt]},
           out / "manifest.json")
-    n_qc = len(corpus["qc_results"])
-    print(f"Instance written to {out}/")
-    print(f"  batch records: {len(corpus['batch_records'])} | "
-          f"qc results: {n_qc} | deviations injected: {len(gt)}")
+    print(f"Paired instance written to {out}/  (clean/ + corrupt/)")
+    print(f"  batch records: {len(clean['batch_records'])} | "
+          f"qc results: {len(clean['qc_results'])} | "
+          f"deviations injected in corrupt twin: {len(gt)}")
     for g in gt:
         print(f"    [{g['tier']}] {g['id']}: {g['deviation_type']}")
-    print("  (ground_truth.json is the answer key — do not show it to the auditor)")
+    print("  signal trials = injected deviations; noise trials = clean twin")
 
 
 def cmd_oracle(args):
     inst = pathlib.Path(args.instance)
+    manifest = _load(inst / "manifest.json") if (inst / "manifest.json").exists() else {}
+
+    if manifest.get("paired") or (inst / "corrupt").is_dir():
+        clean = _load(inst / "clean" / "corpus.json")
+        corrupt = _load(inst / "corrupt" / "corpus.json")
+        gt = _load(inst / "corrupt" / "ground_truth.json")
+        # perfect auditor: finds every deviation in corrupt, nothing in clean
+        res = score_paired(clean, corrupt, gt,
+                           findings_clean=[], findings_corrupt=oracle_findings(gt))
+        sdt = res["signal_detection"]
+        # indiscriminate auditor: flags the true deviation locations in BOTH
+        # twins (it cannot tell them apart). Same hit rate as the perfect
+        # auditor, but its clean-twin flags become false alarms -> lower d'.
+        # Proves d' measures discrimination, not reporting volume.
+        indiscriminate = score_paired(
+            clean, corrupt, gt,
+            findings_clean=oracle_findings(gt), findings_corrupt=oracle_findings(gt))
+        ind = indiscriminate["signal_detection"]
+        print(json.dumps(res, indent=2))
+        ok = (res["corrupt"]["recall"] == 1.0
+              and res["clean_twin_matched_false_alarms"] == 0
+              and sdt["dprime"] > ind["dprime"])
+        print(f"\nperfect auditor       : d'={sdt['dprime']}  c={sdt['criterion']}  "
+              f"(H={sdt['hit_rate']}, F={sdt['false_alarm_rate']})")
+        print(f"indiscriminate auditor: d'={ind['dprime']}  c={ind['criterion']}  "
+              f"(H={ind['hit_rate']}, F={ind['false_alarm_rate']})")
+        print("PAIRED ORACLE SELF-TEST:", "PASS" if ok else "FAIL")
+        if not ok:
+            sys.exit(1)
+        return
+
     corpus = _load(inst / "corpus.json")
     gt = _load(inst / "ground_truth.json")
     findings = oracle_findings(gt)
@@ -81,6 +139,8 @@ def build_parser():
     g.add_argument("--t2", type=int, default=2)
     g.add_argument("--t3", type=int, default=2)
     g.add_argument("--t4", type=int, default=1)
+    g.add_argument("--paired", action="store_true",
+                   help="emit a clean twin + corrupt twin for signal detection")
     g.set_defaults(func=cmd_generate)
 
     o = sub.add_parser("oracle", help="scoring self-test (must score P=R=1.0)")

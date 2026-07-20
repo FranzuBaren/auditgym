@@ -105,3 +105,58 @@ def oracle_findings(ground_truth) -> list:
         "evidence": g["affected_ids"][:3],
         "confidence": 0.95,
     } for i, g in enumerate(ground_truth)]
+
+
+def score_paired(clean_corpus, corrupt_corpus, ground_truth,
+                 findings_clean, findings_corrupt) -> dict:
+    """Score a paired (clean twin + corrupt twin) audit.
+
+    Signal detection setup (matched design):
+      signal trials = the K injected deviations, examined in the corrupt twin
+      noise  trials = the same K anchor locations, benign, in the clean twin
+      hits         = injected deviations the auditor flagged in the corrupt twin
+      false alarms = clean-twin findings that land on a matched anchor location
+
+    Anchors that exist only in the corrupt twin (deviations created by *adding*
+    a record, e.g. an orphan CAPA) can never draw a clean-twin false alarm, so
+    they are automatically correct rejections — but they still count as noise
+    trials, keeping n_signal == n_noise for a clean matched-pairs bootstrap.
+    """
+    from .sdt import sdt_summary
+
+    # --- hits, from the corrupt twin --------------------------------------
+    pairs, _ = _match(findings_corrupt, ground_truth)
+    n_signal = len(ground_truth)
+    h_count = len(pairs)
+
+    # --- false alarms, from the clean twin --------------------------------
+    clean_ids = _all_ids(clean_corpus)
+    # matched anchor set: injected-deviation evidence that survives in the clean twin
+    matched_anchor_ids = set()
+    for g in ground_truth:
+        matched_anchor_ids.update(a for a in g["affected_ids"] if a in clean_ids)
+
+    n_noise = n_signal  # matched one-to-one with the injected deviations
+    f_count = 0
+    clean_false_findings = []
+    for f in findings_clean:
+        ev = set(f.get("evidence", []))
+        if ev & matched_anchor_ids:
+            f_count += 1
+            clean_false_findings.append(f.get("id", f.get("deviation_type")))
+
+    # broader diagnostic: ALL spurious findings on the clean twin
+    clean_total_false = len(findings_clean)
+
+    sdt = sdt_summary(h_count, n_signal, f_count, n_noise, loglinear=True)
+    sdt_raw = sdt_summary(h_count, n_signal, f_count, n_noise, loglinear=False)
+
+    return {
+        "corrupt": score(corrupt_corpus, ground_truth, findings_corrupt),
+        "signal_detection": sdt,
+        "signal_detection_uncorrected": {
+            "dprime": sdt_raw["dprime"], "criterion": sdt_raw["criterion"]},
+        "clean_twin_matched_false_alarms": f_count,
+        "clean_twin_total_false_findings": clean_total_false,
+        "clean_false_finding_ids": clean_false_findings,
+    }

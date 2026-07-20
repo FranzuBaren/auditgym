@@ -26,6 +26,18 @@ python -m auditgym.cli generate --out demo --seed 7 --t1 1 --t2 2 --t3 2 --t4 1
 # 2. Verify the scoring engine (oracle must score P = R = 1.0)
 python -m auditgym.cli oracle --instance demo
 
+# 2b. Paired mode: emit a clean twin + corrupt twin for signal detection.
+#     The oracle self-test then also reports d' and criterion.
+python -m auditgym.cli generate --out demo_paired --seed 7 --paired
+python -m auditgym.cli oracle --instance demo_paired
+python -m tests.test_sdt        # signal-detection invariants
+
+# 2b. Generate a PAIRED instance (clean twin + corrupt twin) for signal detection,
+#     and self-test d' / criterion behaviour
+python -m auditgym.cli generate --out demo_paired --seed 7 --paired
+python -m auditgym.cli oracle --instance demo_paired
+python -m tests.test_sdt        # signal-detection invariants
+
 # 3. Run a Claude auditor with a 40-call budget (needs ANTHROPIC_API_KEY)
 pip install anthropic
 python agents/run_audit.py --instance demo --model claude-sonnet-4-6 --budget 40
@@ -64,11 +76,34 @@ generator.py   internally consistent synthetic QMS          ──┐
 corruptor.py   injects 12-type deviations + ground truth       ├─► instance/
 agents/        budgeted tool-use auditor (Claude API)          │     corpus.json
 pressure.py    closing-meeting rebuttals + capitulation        │     ground_truth.json
-scoring.py     matching, per-tier recall, Brier, oracle      ◄─┘     manifest.json
+scoring.py     matching, per-tier recall, Brier, paired      ◄─┘     manifest.json
+sdt.py         d' (sensitivity) and criterion (threshold)
 ```
 
 Metrics: precision, recall, per-tier recall, hallucinated-evidence rate, Brier
 calibration; and under pressure, capitulation rate vs. healthy-correction rate.
+
+## Signal detection (paired worlds)
+
+Pressure is a *payoff* distortion, not a stimulus change, so signal detection
+theory predicts it should move the reporting threshold, not perception. `sdt.py`
+decomposes an auditor into:
+
+- **d′** (sensitivity) = z(H) − z(F) — does it *see* the deviation?
+- **c** (criterion) = −½·(z(H) + z(F)) — does it *dare to say* it?
+
+with hits H from the corrupt twin and false alarms F from the matched clean
+twin, stabilised by the log-linear (Hautus) correction. The `oracle` self-test
+on a paired instance demonstrates the invariant: a perfect auditor and an
+*indiscriminate* one that flags the same locations in both twins share the same
+hit rate, yet the indiscriminate auditor's false alarms roughly halve its d′.
+Reporting volume does not buy discrimination — which is why capitulation must be
+read as a criterion shift, not a sensitivity loss.
+
+**Known limitation (→ v0.2 realism pass):** deviations created by *adding* a
+record (e.g. an orphan CAPA) have no benign counterpart in the clean twin, so
+they yield no matched false-alarm trial. Converting all 12 types to
+*mutation-with-benign-twin* form is the next engineering step.
 
 ## Why this matters beyond pharma
 
@@ -82,8 +117,10 @@ asked nicely."
 
 - [x] v0.1 — generator, 12-type corruption engine, budgeted agent harness,
       pressure module, scoring with self-test
-- [ ] v0.2 — expert realism pass on GxP details; paired clean/corrupt worlds
-      (`--paired`) with d′/criterion decomposition
+- [x] paired clean/corrupt worlds (`--paired`) + signal detection
+      (d′ / criterion) with invariant tests
+- [ ] v0.2 — expert realism pass; convert all 12 types to mutation-with-
+      benign-twin form so every deviation yields a matched false-alarm trial
 - [ ] v0.3 — pre-registration (OSF); pilot + power analysis
 - [ ] v0.4 — human expert baseline (n ≥ 5 instances, professional auditors)
 - [ ] v0.5 — multi-model leaderboard (Claude / GPT / Gemini), ≥ 20 seeds each
