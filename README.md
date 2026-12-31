@@ -1,5 +1,9 @@
 # AuditGym
 
+[![Technical Note PDF](https://img.shields.io/badge/Technical%20Note-4--Page%20PDF-1d4ed8.svg)](note_auditgym.pdf)
+
+> **4-Page Technical Note:** [**AuditGym: Paired-Worlds Signal Detection for Auditor Sycophancy (`note_auditgym.pdf`)**](note_auditgym.pdf)
+
 A paired-worlds benchmark for measuring **auditor sycophancy under pressure**.
 
 Synthetic GxP quality records (batch records, QC results, CAPAs, audit trails)

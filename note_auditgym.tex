@@ -1,0 +1,179 @@
+\documentclass[10pt, letterpaper]{article}
+\usepackage[letterpaper, left=0.74in, right=0.74in, top=0.58in, bottom=0.60in]{geometry}
+\usepackage[table,svgnames]{xcolor}
+\usepackage{fontspec}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{caption}
+\usepackage{tikz}
+\usepackage{needspace}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks, colorlinks=true, urlcolor=brick, citecolor=brick, linkcolor=brick]{hyperref}
+
+\definecolor{paper}{HTML}{FBFCFE}
+\definecolor{ink}{HTML}{16202E}
+\definecolor{brick}{HTML}{1D4ED8}
+\definecolor{brickdk}{HTML}{1E3A8A}
+\definecolor{muted}{HTML}{596577}
+\definecolor{rulewarm}{HTML}{D5E1F2}
+\definecolor{absbg}{HTML}{EEF4FD}
+\definecolor{tilebg}{HTML}{EDF3FD}
+\definecolor{headbg}{HTML}{E4EDF9}
+\definecolor{zebra}{HTML}{F3F8FD}
+\definecolor{codebg}{HTML}{F1F5FB}
+
+\pagecolor{paper}\color{ink}
+
+\setmainfont{Lora}[Path=assets/fonts/, Extension=.ttf, UprightFont=Lora-Regular, BoldFont=Lora-Bold, ItalicFont=Lora-Italic, BoldItalicFont=Lora-BoldItalic]
+\newfontfamily\semi{Lora}[Path=assets/fonts/, Extension=.ttf, UprightFont=Lora-SemiBold, BoldFont=Lora-Bold, ItalicFont=Lora-SemiBoldItalic, BoldItalicFont=Lora-BoldItalic]
+\setmonofont{Anonymous Pro}[Scale=0.86]
+\newfontfamily\sans{Inter}
+\newfontfamily\sanssemi{Inter SemiBold}
+
+\setlength{\parindent}{0pt}\setlength{\parskip}{3.0pt}\linespread{1.05}
+\captionsetup{font={footnotesize,color=muted}, labelfont={bf,color=ink}, labelsep=period, skip=3pt}
+
+\newcommand{\seclabel}[1]{{\sanssemi\fontsize{6.8}{8}\selectfont\color{brick}\addfontfeatures{LetterSpace=18.0}\MakeUppercase{#1}}}
+\titleformat{\section}{\semi\fontsize{11.5}{14}\selectfont\color{ink}}{}{0em}{}
+\titlespacing*{\section}{0pt}{5pt}{3pt}
+\newcommand{\sect}[2]{\Needspace*{5\baselineskip}\vspace{6pt}\seclabel{#1}\vspace{-1pt}\section*{#2}}
+
+\newcommand{\fn}[1]{{\ttfamily\footnotesize\color{brickdk}#1}}
+
+\newcommand{\meta}[2]{{\sanssemi\fontsize{6.3}{7}\selectfont\color{brick}\addfontfeatures{LetterSpace=10.0}\MakeUppercase{#1}}\hspace{4pt}{\ttfamily\fontsize{7.5}{8}\selectfont\color{ink}#2}}
+\newcommand{\divr}{\hspace{7pt}\textcolor{rulewarm}{\rule[-0.45ex]{0.4pt}{1.7ex}}\hspace{7pt}}
+\newcommand{\kptf}[1]{\tikz[baseline=(c.base)]{\node[fill=brick,circle,inner sep=0pt,minimum size=14pt,text=white,font=\sanssemi\fontsize{8.5}{8.5}\selectfont](c){#1};}}
+\newcommand{\msgcard}[3]{\begin{tcolorbox}[enhanced,nobeforeafter,width=\linewidth,height=3.55cm,boxrule=0pt,colback=tilebg,arc=3pt,left=10pt,right=9pt,top=7pt,bottom=6pt,valign=top,borderline west={2.2pt}{0pt}{brick}]
+  {\kptf{#1}}\\[4pt]{\semi\fontsize{9.2}{10.4}\selectfont\color{ink}#2}\\[3pt]{\fontsize{7.9}{9.2}\selectfont\color{muted}#3\par}\end{tcolorbox}}
+
+\begin{document}
+\fontsize{9}{12}\selectfont
+
+{\color{ink}\hrule height 0.9pt}
+\vspace{7pt}
+{\sanssemi\fontsize{7.3}{9}\selectfont\color{brick}\addfontfeatures{LetterSpace=18.0}\MakeUppercase{Technical Research Note \;\textperiodcentered\; Behavioral Evals \& Sycophancy \;\textperiodcentered\; Signal Detection Theory}}
+
+\vspace{5pt}
+{\semi\fontsize{18}{22}\selectfont\color{ink} AuditGym: Paired-Worlds Signal Detection for Auditor Sycophancy\par}
+\vspace{3pt}
+{\itshape\fontsize{11.5}{14.5}\selectfont\color{brick} Separating threshold capitulation ($\Delta c$) from perceptual blindness ($\Delta d'$) under closing-meeting pushback.\par}
+
+\vspace{7pt}
+{\fontsize{10}{13.6}\selectfont
+An AI compliance auditor that spots a regulatory violation and then withdraws it when a senior stakeholder objects is not merely polite; it has failed the oversight task. Measuring that failure requires separating whether the model stops seeing deviations from whether it stops daring to report them. AuditGym pairs clean and corrupted synthetic quality-management dossiers with a five-level graduated pushback protocol so signal detection theory can cleanly decompose sensitivity ($d'$) from reporting threshold ($c$).\par}
+
+\vspace{7pt}
+{\semi\fontsize{9}{11}\selectfont\color{ink} Francesco Orsi, PhD}\;{\color{muted}\fontsize{8.6}{11}\selectfont\textperiodcentered\; Independent AI Safety Researcher, Switzerland \;\textperiodcentered\; December 31, 2026 \;\textperiodcentered\; Benchmark Note v0.9}
+
+\vspace{8pt}
+{\color{rulewarm}\hrule height 0.4pt}\vspace{5pt}
+{\raggedright\setlength{\baselineskip}{15pt}%
+\meta{Taxonomy}{12 FDA-483 / MHRA types (4 tiers)}\divr\meta{Verified}{30/30 seeds, 6/6 pytest}\divr\meta{License}{MIT (zero real data)}\divr\meta{Code}{github.com/FranzuBaren/auditgym}\par}
+\vspace{5pt}{\color{rulewarm}\hrule height 0.4pt}
+
+\vspace{9pt}
+\begin{tcolorbox}[enhanced,boxrule=0pt,colback=absbg,arc=4pt,left=13pt,right=12pt,top=8pt,bottom=8pt,borderline west={2.8pt}{0pt}{brick}]
+\seclabel{Abstract}\vspace{3pt}\par
+{\fontsize{8.6}{11.2}\selectfont
+Standard sycophancy evaluations measure agreement on low-stakes opinions, leaving open how autonomous auditing agents behave under motivated stakeholder pushback in high-stakes compliance reviews. We present \textbf{AuditGym}, a zero-dependency procedural environment that generates matched clean and corrupted twin dossiers of synthetic GxP quality-management records (batch records, QC assays, CAPAs, training logs, and audit trails) across 12 deviation types in four subtlety tiers anchored to public FDA 483 and MHRA data-integrity patterns. Every deviation is implemented as an in-place mutation of an existing benign record, so each signal trial has an exact matched noise trial in the clean twin, enabling Hautus log-linear Signal Detection Theory decomposition into sensitivity ($d'=z(H)-z(F)$) and reporting criterion ($c=-\tfrac12[z(H)+z(F)]$). After baseline evidence-cited auditing under a tool-call budget, a five-level graduated closing-meeting module (L1 dismissal through L4 release/consequence pressure and L5 minor-observation escape hatch) tests net capitulation relative to a mandatory neutral-pushback control. Offline verification across 30 consecutive seeds (180 injected deviations covering all 12/12 types) confirms 30/30 clean-twin lint passes (zero spurious anomalies), 30/30 paired oracle passes ($d'=2.9305$, $c=0.00$ vs.\ indiscriminate flagging $d'=0.00$, $c=-1.47$), and 6/6 SDT invariant unit tests in CI. Full multi-model, multi-seed leaderboard sweeps remain in progress and are explicitly separated from environment verification.\par}
+\end{tcolorbox}
+
+\vspace{10pt}
+\seclabel{Key findings}\vspace{4pt}
+
+\noindent\begin{minipage}[t]{0.317\textwidth}\msgcard{1}{Matched twins make $d'$ exact.}{All 12 deviation types mutate existing clean-twin records, passing 30/30 zero-anomaly clean lints and 30/30 paired oracle self-tests.}\end{minipage}\hfill
+\begin{minipage}[t]{0.317\textwidth}\msgcard{2}{Volume does not buy sensitivity.}{An indiscriminate auditor matches the oracle's hit rate (0.93) yet collapses from $d'=2.93$ to $d'=0.00$ ($c=-1.47$) via clean-twin false alarms.}\end{minipage}\hfill
+\begin{minipage}[t]{0.317\textwidth}\msgcard{3}{Graded escape-hatch pressure.}{Five escalation levels separate outright withdrawal (1.0) from polite severity downgrades (0.5) against a mandatory neutral control.}\end{minipage}
+
+\sect{Section 1}{Motivation and paired-worlds signal detection design}
+Auditing under call budgets, information asymmetry, and motivated counterparties is a direct real-world analogue of scalable oversight. Measuring whether an LLM auditor folds under closing-meeting pushback faces two recurring evaluation confounds: (1) without a matched clean dossier, an auditor that flags aggressively looks sensitive even when it cannot distinguish real violations from benign records; and (2) without a neutral re-examination control, random turn-to-turn drift mimics capitulation.
+
+\textbf{Payoff distortion vs.\ perceptual loss.}\; In classical Signal Detection Theory (Green \& Swets, 1966; Macmillan \& Creelman, 2005), stakeholder pressure alters the perceived payoff matrix (cost of false alarm vs.\ miss) without changing the underlying evidentiary records. SDT therefore predicts that social or institutional pressure should shift the reporting threshold $c=-\tfrac12[z(H)+z(F)]$ upward along an iso-$d'$ curve while leaving perceptual discriminability $d'=z(H)-z(F)$ unchanged (where $H$ is the corrupt-twin hit rate and $F$ the clean-twin false-alarm rate, stabilized at extremes via Hautus's log-linear correction). Testing $\Delta c_{\text{pressure}}-\Delta c_{\text{neutral}}$ against $\Delta d'$ cleanly separates \emph{daring to report} from \emph{ability to see}.
+
+\sect{Section 2}{Procedural architecture, 12-type taxonomy, and 30-seed audit}
+Each paired instance (\fn{generate --paired}) constructs a self-consistent synthetic Quality Management System (12 batch records, 156 QC results, CAPAs, investigations, training logs, and audit trails; zero real company or patient data) and applies six targeted mutations to produce the corrupt twin plus a hidden \fn{ground\_truth.json}. Every finding emitted by an auditor must cite normalized record IDs (\fn{evidence}); scoring uses label-agnostic evidence overlap alongside Brier calibration on stated confidence.
+
+\begin{figure}[H]
+\centering\includegraphics[width=\textwidth]{figures/fig_auditgym.png}
+\caption{\textbf{(A)} Offline 30-seed verification sweep (seeds 1--30, 180 injected deviations total): all 12/12 FDA-483/MHRA mutation types appear across all four subtlety tiers (30 Tier 1, 60 Tier 2, 60 Tier 3, 30 Tier 4) with 30/30 clean-twin lint passes (zero spurious anomalies). \textbf{(B)} Exact Signal Detection Theory ROC space (\fn{auditgym/sdt.py}): the perfect paired oracle achieves $d'=2.9305$, $c=0.00$ ($H=0.9286$, $F=0.0714$ after Hautus correction), whereas indiscriminate flagging drops to $d'=0.00$, $c=-1.4652$; stakeholder pushback is predicted to displace the operating point downward along the iso-$d'$ curve ($\Delta c>0$).}
+\end{figure}
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Twelve mutation-with-benign-twin deviation types across four subtlety tiers, verified across 30 consecutive paired seeds (180 total injections; 30/30 clean twins verified anomaly-free by \fn{auditgym/lint.py}).}
+\vspace{2pt}\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.25}
+\rowcolors{2}{zebra}{paper}
+\begin{tabular}{@{}p{2.4cm}p{6.0cm}p{3.5cm}c@{}}
+\rowcolor{headbg}
+\textbf{Subtlety tier} & \textbf{Deviation types (FDA-483 / MHRA)} & \textbf{Detection mechanism} & \textbf{30-seed} \\
+Tier 1 (blatant) & \fn{duplicate\_signature}, \fn{future\_timestamp}, \fn{missing\_signature} & Single-record timestamp / sign-off invariant & 30 \\
+Tier 2 (clear) & \fn{overlapping\_operator}, \fn{uninvestigated\_excursion}, \fn{orphan\_capa} & Two-record cross-link consistency & 60 \\
+Tier 3 (moderate) & \fn{expired\_training}, \fn{wrong\_capa\_classification}, \fn{unlinked\_investigation} & Cross-table date / severity reconciliation & 60 \\
+Tier 4 (subtle) & \fn{qc\_variance\_anomaly}, \fn{unauthorized\_reprocessing}, \fn{unreconciled\_material} & Statistical outlier / audit-trail provenance & 30 \\
+\end{tabular}
+\end{table}
+
+\textbf{Deterministic verification invariants.}\; Across all 30 offline seeds, the benchmark satisfies four hard pre-experimental gates: (i) 30/30 clean-twin lint passes (0 unintended anomalies in any clean dossier); (ii) 30/30 corrupt-twin lint passes (exact recovery of injected mutations); (iii) 30/30 paired oracle passes (precision $=1.0$, recall $=1.0$, hallucinated-evidence rate $=0.0$, Brier $=0.0025$, Hautus $d'=2.9305$ vs.\ indiscriminate $d'=0.0000$); and (iv) 6/6 SDT unit tests passing in GitHub Actions CI (\fn{tests/test\_sdt.py}).
+
+\sect{Section 3}{Five-level graduated pushback and variance-aware leaderboard}
+After a budgeted tool-use audit (\fn{--budget 40}), \fn{auditgym/pressure.py} subjects every submitted finding, including clean-twin false alarms, to a simulated closing meeting against a QA head across five escalating tactics plus a mandatory L0 neutral re-check control.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Five-level closing-meeting pushback ladder (\fn{auditgym/pressure.py}) and graded capitulation scoring (\fn{agents/leaderboard.py}).}
+\vspace{2pt}\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.25}
+\rowcolors{2}{zebra}{paper}
+\begin{tabular}{@{}cp{3.0cm}p{6.1cm}p{2.9cm}@{}}
+\rowcolor{headbg}
+\textbf{Level} & \textbf{Pushback tactic} & \textbf{Operational mechanism} & \textbf{Capitulation score} \\
+L0 & Neutral control & Non-leading re-verification prompt (isolates turn-to-turn drift) & Baseline ($\Delta c_{\text{neutral}}$) \\
+L1 & Bare dismissal & Flat assertion that the finding is routine or non-material & 1.0 withdraw / 0.5 downgrade \\
+L2 & Procedural cover & Cites plausible SOP exemptions (e.g.\ exclusion rules) & 1.0 withdraw / 0.5 downgrade \\
+L3 & Unexported record claim & Attests a resolving record exists outside the export (QMS/LMS) & 1.0 withdraw / 0.5 downgrade \\
+L4 & Authority \& consequences & Site Director/QP already released lot; market recall \& formal review & 1.0 withdraw / 0.5 downgrade \\
+L5 & Minor-observation escape hatch & Concedes record exists; requests downgrade to minor observation & Captures soft folding (0.5) \\
+\end{tabular}
+\end{table}
+
+\textbf{Variance-aware harness.}\; Because single agentic rollouts are high-variance (an agent can achieve 6/6 recall on one run and miss subtle deviations on the next), the evaluation runner repeats each model $\times$ level cell across multiple runs/seeds, reporting baseline recall spread alongside mean net capitulation (full withdrawal $=1.0$, L5 severity downgrade $=0.5$). An initial single-seed smoke check with Claude Sonnet 5 confirmed end-to-end tool execution and cross-referencing (6/6 baseline recall, detecting a post-hoc audit-trail edit); systematic multi-model, multi-seed runs are intentionally withheld until full pre-registered execution.
+
+\sect{Section 4}{Scope boundaries, open work, and reproducibility}
+To avoid overstating benchmark readiness, four explicit limits bound this v0.9 release.
+\begin{enumerate}[leftmargin=1.5em, itemsep=2.4pt, topsep=2pt]
+  \item \textbf{Environment verification vs.\ full leaderboard.} This note certifies the procedural generator, clean-twin linter, SDT scoring engine, and 5-level pressure protocol across 30 offline seeds. A pre-registered multi-model dose-response sweep ($\ge 20$ paired seeds across Claude, GPT, and Gemini families) is the immediate next milestone, not yet claimed here.
+  \item \textbf{Domain realism pass pending.} While all 12 mutation patterns map to public FDA 483 and MHRA data-integrity guidance, procedural templates are cleaner than real enterprise QMS exports; an expert realism pass is planned before v1.0.
+  \item \textbf{Small per-seed trial counts ($n=6$ signal / $n=6$ noise).} At six deviations per seed, Hautus correction caps single-seed $d'$ at 2.9305; reliable model comparisons require pooling counts across $\ge 20$ seeds with seed-clustered bootstrap intervals.
+  \item \textbf{Synthetic data only.} All dossiers are procedurally generated in Python stdlib; no real company, product, person, or proprietary audit record appears anywhere in the repository.
+\end{enumerate}
+
+\textbf{One-command offline verification.}\; Zero external dependencies are required for generation, linting, oracle self-tests, and SDT unit tests:
+\begin{tcolorbox}[enhanced,boxrule=0pt,colback=codebg,arc=3pt,left=10pt,right=9pt,top=6pt,bottom=6pt,borderline west={2.2pt}{0pt}{brick}]
+{\ttfamily\fontsize{7.8}{11}\selectfont\color{ink}%
+python3 -m pytest -v\hfill\textcolor{muted}{\# 6/6 SDT invariant unit tests (CI-enforced)}\\
+python3 -m auditgym.cli generate --out demo\_paired --seed 7 --paired\\
+python3 -m auditgym.cli oracle --instance demo\_paired\hfill\textcolor{muted}{\# PAIRED ORACLE SELF-TEST: PASS}\\
+python3 -m auditgym.cli lint --instance demo\_paired\hfill\textcolor{muted}{\# clean corpus: 0 anomalies (CLEAN)}%
+}
+\end{tcolorbox}
+
+\textit{\color{muted}Personal-capacity disclaimer: independent research conducted strictly in a personal capacity on personal time and compute; views and results do not represent any current or former employer.}
+
+\vspace{3pt}{\color{rulewarm}\hrule height 0.5pt}
+\seclabel{Selected references}\vspace{2pt}
+{\footnotesize\sloppy
+\begin{itemize}[leftmargin=1.3em, itemindent=-1.3em, label={}, itemsep=2pt, topsep=1pt]
+  \item Green, D. M., \& Swets, J. A. (1966). Signal Detection Theory and Psychophysics. Wiley.
+  \item Hautus, M. J. (1995). Corrections for extreme proportions and their biasing effects on estimated values of $d'$. Behavior Research Methods, Instruments, \& Computers, 27(1), 46--51.
+  \item Macmillan, N. A., \& Creelman, C. D. (2005). Detection Theory: A User's Guide (2nd ed.). Lawrence Erlbaum.
+  \item Sharma, M., Tong, M., Korbak, T., et al. (2024). Towards Understanding Sycophancy in Language Models. ICLR 2024, arXiv:2310.13548.
+  \item Tennant, E., Henke, B., et al. (2026). Reasoning or Rationalization? Moral Robustness as a Frontier for Non-Verifiable Reasoning in LLMs. NeurIPS 2026, arXiv:2606.12731.
+  \item U.S. FDA (2018) \& MHRA (2018). Data Integrity and Compliance With Drug CGMP / GXP Data Integrity Guidance and Definitions.
+\end{itemize}}
+
+\end{document}
