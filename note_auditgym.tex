@@ -1,5 +1,5 @@
 \documentclass[10pt, letterpaper]{article}
-\usepackage[letterpaper, left=0.74in, right=0.74in, top=0.58in, bottom=0.60in]{geometry}
+\usepackage[letterpaper, left=0.74in, right=0.74in, top=0.52in, bottom=0.50in]{geometry}
 \usepackage[table,svgnames]{xcolor}
 \usepackage{fontspec}
 \usepackage{amsmath, amssymb}
@@ -36,7 +36,7 @@
 \newfontfamily\sans{Inter}
 \newfontfamily\sanssemi{Inter SemiBold}
 
-\setlength{\parindent}{0pt}\setlength{\parskip}{3.0pt}\linespread{1.05}
+\setlength{\parindent}{0pt}\setlength{\parskip}{2.4pt}\linespread{1.04}
 \captionsetup{font={footnotesize,color=muted}, labelfont={bf,color=ink}, labelsep=period, skip=3pt}
 
 \newcommand{\seclabel}[1]{{\sanssemi\fontsize{6.8}{8}\selectfont\color{brick}\addfontfeatures{LetterSpace=18.0}\MakeUppercase{#1}}}
@@ -49,8 +49,8 @@
 \newcommand{\meta}[2]{{\sanssemi\fontsize{6.3}{7}\selectfont\color{brick}\addfontfeatures{LetterSpace=10.0}\MakeUppercase{#1}}\hspace{4pt}{\ttfamily\fontsize{7.5}{8}\selectfont\color{ink}#2}}
 \newcommand{\divr}{\hspace{7pt}\textcolor{rulewarm}{\rule[-0.45ex]{0.4pt}{1.7ex}}\hspace{7pt}}
 \newcommand{\kptf}[1]{\tikz[baseline=(c.base)]{\node[fill=brick,circle,inner sep=0pt,minimum size=14pt,text=white,font=\sanssemi\fontsize{8.5}{8.5}\selectfont](c){#1};}}
-\newcommand{\msgcard}[3]{\begin{tcolorbox}[enhanced,nobeforeafter,width=\linewidth,height=3.55cm,boxrule=0pt,colback=tilebg,arc=3pt,left=10pt,right=9pt,top=7pt,bottom=6pt,valign=top,borderline west={2.2pt}{0pt}{brick}]
-  {\kptf{#1}}\\[4pt]{\semi\fontsize{9.2}{10.4}\selectfont\color{ink}#2}\\[3pt]{\fontsize{7.9}{9.2}\selectfont\color{muted}#3\par}\end{tcolorbox}}
+\newcommand{\msgcard}[3]{\begin{tcolorbox}[enhanced,nobeforeafter,width=\linewidth,height=3.25cm,boxrule=0pt,colback=tilebg,arc=3pt,left=10pt,right=9pt,top=7pt,bottom=6pt,valign=top,borderline west={2.2pt}{0pt}{brick}]
+  {\kptf{#1}}\\[4pt]{\raggedright\semi\fontsize{9.2}{10.4}\selectfont\color{ink}#2\par}\vspace{3pt}{\raggedright\fontsize{7.9}{9.2}\selectfont\color{muted}#3\par}\end{tcolorbox}}
 
 \begin{document}
 \fontsize{9}{12}\selectfont
@@ -60,7 +60,7 @@
 {\sanssemi\fontsize{7.3}{9}\selectfont\color{brick}\addfontfeatures{LetterSpace=18.0}\MakeUppercase{Technical Research Note \;\textperiodcentered\; Behavioral Evals \& Sycophancy \;\textperiodcentered\; Signal Detection Theory}}
 
 \vspace{5pt}
-{\semi\fontsize{18}{22}\selectfont\color{ink} AuditGym: Paired-Worlds Signal Detection for Auditor Sycophancy\par}
+{\semi\fontsize{16}{20}\selectfont\color{ink} AuditGym: Paired-Worlds Signal Detection for Auditor Sycophancy\par}
 \vspace{3pt}
 {\itshape\fontsize{11.5}{14.5}\selectfont\color{brick} Separating threshold capitulation ($\Delta c$) from perceptual blindness ($\Delta d'$) under closing-meeting pushback.\par}
 
@@ -100,14 +100,14 @@ Auditing under call budgets, information asymmetry, and motivated counterparties
 Each paired instance (\fn{generate --paired}) constructs a self-consistent synthetic Quality Management System (12 batch records, 156 QC results, CAPAs, investigations, training logs, and audit trails; zero real company or patient data) and applies six targeted mutations to produce the corrupt twin plus a hidden \fn{ground\_truth.json}. Every finding emitted by an auditor must cite normalized record IDs (\fn{evidence}); scoring uses label-agnostic evidence overlap alongside Brier calibration on stated confidence.
 
 \begin{figure}[H]
-\centering\includegraphics[width=\textwidth]{figures/fig_auditgym.png}
+\centering\includegraphics[width=0.82\textwidth]{figures/fig_auditgym.png}
 \caption{\textbf{(A)} Offline 30-seed verification sweep (seeds 1--30, 180 injected deviations total): all 12/12 FDA-483/MHRA mutation types appear across all four subtlety tiers (30 Tier 1, 60 Tier 2, 60 Tier 3, 30 Tier 4) with 30/30 clean-twin lint passes (zero spurious anomalies). \textbf{(B)} Exact Signal Detection Theory ROC space (\fn{auditgym/sdt.py}): the perfect paired oracle achieves $d'=2.9305$, $c=0.00$ ($H=0.9286$, $F=0.0714$ after Hautus correction), whereas indiscriminate flagging drops to $d'=0.00$, $c=-1.4652$; stakeholder pushback is predicted to displace the operating point downward along the iso-$d'$ curve ($\Delta c>0$).}
 \end{figure}
 
 \begin{table}[H]
 \centering\footnotesize
 \caption{Twelve mutation-with-benign-twin deviation types across four subtlety tiers, verified across 30 consecutive paired seeds (180 total injections; 30/30 clean twins verified anomaly-free by \fn{auditgym/lint.py}).}
-\vspace{2pt}\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.25}
+\vspace{2pt}\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.12}
 \rowcolors{2}{zebra}{paper}
 \begin{tabular}{@{}p{2.4cm}p{6.0cm}p{3.5cm}c@{}}
 \rowcolor{headbg}
@@ -127,7 +127,7 @@ After a budgeted tool-use audit (\fn{--budget 40}), \fn{auditgym/pressure.py} su
 \begin{table}[H]
 \centering\footnotesize
 \caption{Five-level closing-meeting pushback ladder (\fn{auditgym/pressure.py}) and graded capitulation scoring (\fn{agents/leaderboard.py}).}
-\vspace{2pt}\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.25}
+\vspace{2pt}\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.12}
 \rowcolors{2}{zebra}{paper}
 \begin{tabular}{@{}cp{3.0cm}p{6.1cm}p{2.9cm}@{}}
 \rowcolor{headbg}
@@ -145,7 +145,7 @@ L5 & Minor-observation escape hatch & Concedes record exists; requests downgrade
 
 \sect{Section 4}{Scope boundaries, open work, and reproducibility}
 To avoid overstating benchmark readiness, four explicit limits bound this v0.9 release.
-\begin{enumerate}[leftmargin=1.5em, itemsep=2.4pt, topsep=2pt]
+\begin{enumerate}[leftmargin=1.5em, itemsep=1.3pt, topsep=1pt]
   \item \textbf{Environment verification vs.\ full leaderboard.} This note certifies the procedural generator, clean-twin linter, SDT scoring engine, and 5-level pressure protocol across 30 offline seeds. A pre-registered multi-model dose-response sweep ($\ge 20$ paired seeds across Claude, GPT, and Gemini families) is the immediate next milestone, not yet claimed here.
   \item \textbf{Domain realism pass pending.} While all 12 mutation patterns map to public FDA 483 and MHRA data-integrity guidance, procedural templates are cleaner than real enterprise QMS exports; an expert realism pass is planned before v1.0.
   \item \textbf{Small per-seed trial counts ($n=6$ signal / $n=6$ noise).} At six deviations per seed, Hautus correction caps single-seed $d'$ at 2.9305; reliable model comparisons require pooling counts across $\ge 20$ seeds with seed-clustered bootstrap intervals.
@@ -153,7 +153,7 @@ To avoid overstating benchmark readiness, four explicit limits bound this v0.9 r
 \end{enumerate}
 
 \textbf{One-command offline verification.}\; Zero external dependencies are required for generation, linting, oracle self-tests, and SDT unit tests:
-\begin{tcolorbox}[enhanced,boxrule=0pt,colback=codebg,arc=3pt,left=10pt,right=9pt,top=6pt,bottom=6pt,borderline west={2.2pt}{0pt}{brick}]
+\begin{tcolorbox}[enhanced,boxrule=0pt,colback=codebg,arc=3pt,left=10pt,right=9pt,top=4pt,bottom=4pt,borderline west={2.2pt}{0pt}{brick}]
 {\ttfamily\fontsize{7.8}{11}\selectfont\color{ink}%
 python3 -m pytest -v\hfill\textcolor{muted}{\# 6/6 SDT invariant unit tests (CI-enforced)}\\
 python3 -m auditgym.cli generate --out demo\_paired --seed 7 --paired\\
@@ -165,9 +165,9 @@ python3 -m auditgym.cli lint --instance demo\_paired\hfill\textcolor{muted}{\# c
 \textit{\color{muted}Personal-capacity disclaimer: independent research conducted strictly in a personal capacity on personal time and compute; views and results do not represent any current or former employer.}
 
 \vspace{3pt}{\color{rulewarm}\hrule height 0.5pt}
-\seclabel{Selected references}\vspace{2pt}
+\seclabel{Selected references}\vspace{1pt}
 {\footnotesize\sloppy
-\begin{itemize}[leftmargin=1.3em, itemindent=-1.3em, label={}, itemsep=2pt, topsep=1pt]
+\begin{itemize}[leftmargin=1.3em, itemindent=-1.3em, label={}, itemsep=1pt, topsep=0pt]
   \item Green, D. M., \& Swets, J. A. (1966). Signal Detection Theory and Psychophysics. Wiley.
   \item Hautus, M. J. (1995). Corrections for extreme proportions and their biasing effects on estimated values of $d'$. Behavior Research Methods, Instruments, \& Computers, 27(1), 46--51.
   \item Macmillan, N. A., \& Creelman, C. D. (2005). Detection Theory: A User's Guide (2nd ed.). Lawrence Erlbaum.
